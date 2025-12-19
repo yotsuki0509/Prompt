@@ -1,0 +1,573 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>提示詞改善工具 🚀</title>
+    <!-- 載入 Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700&display=swap" rel="stylesheet">
+    <style>
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: #0d1117; /* Dark background */
+            color: #c9d1d9; /* Light text color */
+        }
+        .card {
+            background-color: #161b22; /* Slightly lighter dark card */
+            border: 1px solid #30363d;
+            box-shadow: 0 4px 6px rgba(0, 0, 0, 0.2);
+        }
+        .btn-primary {
+            background-color: #238636; /* GitHub green style */
+            transition: all 0.2s ease;
+        }
+        .btn-primary:hover {
+            background-color: #2ea043;
+            box-shadow: 0 2px 4px rgba(0, 0, 0, 0.4);
+        }
+        textarea, select, button, input {
+            border-radius: 0.5rem;
+        }
+        .loading-spinner {
+            border: 4px solid rgba(255, 255, 255, 0.1);
+            border-left-color: #238636;
+            border-radius: 50%;
+            width: 24px;
+            height: 24px;
+            animation: spin 1s linear infinite;
+        }
+        @keyframes spin {
+            to { transform: rotate(360deg); }
+        }
+        .tab-active {
+            background-color: #58a6ff;
+            color: white;
+            border-color: #58a6ff;
+        }
+        .tab-inactive {
+            background-color: #161b22;
+            color: #94a3b8;
+            border: 1px solid #30363d;
+        }
+        .style-card-selected {
+            border-color: #238636 !important;
+            background-color: #1f2b24 !important;
+        }
+    </style>
+</head>
+<body class="p-4 sm:p-8 min-h-screen">
+
+    <div class="max-w-4xl mx-auto">
+        <header class="text-center mb-8">
+            <h1 class="text-3xl sm:text-4xl font-extrabold text-[#58a6ff]">
+                🚀 提示詞改善工具
+            </h1>
+            <p class="text-gray-400 mt-2">將您的想法轉化為專業、幽默或用於 AI 生成的優化提示詞。</p>
+        </header>
+
+        <div id="app-container" class="space-y-6">
+
+            <!-- API Key 輸入 -->
+            <div class="card p-6 rounded-xl">
+                <h2 class="text-xl font-semibold mb-3 text-white">設定: 輸入您的 Gemini API Key</h2>
+                <input type="password" id="api-key" class="w-full p-3 bg-[#0d1117] border border-[#30363d] text-gray-200 focus:ring-blue-500 focus:border-blue-500 transition" placeholder="請貼上您的 API Key (此為必填欄位)">
+                <p class="text-sm text-gray-500 mt-2">您的 Key 只會在瀏覽器中用於 API 呼叫，不會被儲存。</p>
+            </div>
+
+            <!-- 步驟 1: 輸入區域 -->
+            <div class="card p-6 rounded-xl">
+                <h2 class="text-xl font-semibold mb-3 text-white">步驟 1: 輸入原始文本 (Original Text)</h2>
+                <textarea id="input-text" rows="6" class="w-full p-3 bg-[#0d1117] border border-[#30363d] text-gray-200 focus:ring-blue-500 focus:border-blue-500 transition" placeholder="請在此貼上您想要優化或轉換的文本..."></textarea>
+            </div>
+
+            <!-- 步驟 2: 選擇風格 - 結構化管理 -->
+            <div class="card p-6 rounded-xl">
+                <h2 class="text-xl font-semibold mb-3 text-white">步驟 2: 選擇輸出風格 (Select Style)</h2>
+                
+                <!-- 顯示目前選擇的風格或自訂模式 -->
+                <div id="current-selection-display" class="mb-4 p-3 bg-[#1e293b] rounded-lg border border-[#3b82f6] text-white">
+                    <span class="font-bold text-[#facc15]">目前模式/選擇: </span> <span id="current-style-name">預設風格列表 (請選擇一個風格)。</span>
+                </div>
+
+                <!-- 選擇/自訂 Tab 區塊 -->
+                <div class="flex space-x-2 mb-4 border-b border-[#30363d]">
+                    <button id="preset-tab" onclick="setMode('preset')" class="px-4 py-2 text-sm font-medium rounded-t-lg tab-active transition">預設風格列表</button>
+                    <button id="custom-tab" onclick="setMode('custom')" class="px-4 py-2 text-sm font-medium rounded-t-lg tab-inactive transition">自訂系統提示詞</button>
+                </div>
+
+                <!-- 預設風格選項 (Default Mode) -->
+                <div id="preset-mode" class="space-y-4">
+                    <p class="text-gray-400 text-sm">請展開分類並選擇一個預設風格，以作為模型的**系統指令**：</p>
+                    <div id="style-options-container" class="space-y-3">
+                        <!-- Styles will be rendered here by JS -->
+                    </div>
+                </div>
+
+                <!-- 自訂模式 (Custom Mode) -->
+                <div id="custom-mode" class="hidden space-y-3">
+                    <h3 class="text-lg font-semibold text-white">自訂系統提示詞</h3>
+                    <textarea id="custom-system-instruction" rows="4" class="w-full p-3 bg-[#0d1117] border border-[#30363d] text-gray-200 focus:ring-blue-500 focus:border-blue-500 transition" placeholder="請在這裡輸入您的自訂系統指令，例如：『你是一位專門將複雜主題轉化為兒童故事的專家，請將以下內容以童話故事形式呈現。』"></textarea>
+                    <p class="text-gray-500 text-sm">此模式下，您的輸入將直接作為 Gemini 模型的角色設定。</p>
+                </div>
+            </div>
+
+            <!-- 步驟 3: 動作按鈕 -->
+            <div class="text-center">
+                <button onclick="refinePrompt()" id="refine-button" class="btn-primary text-white font-bold py-3 px-8 inline-flex items-center justify-center disabled:opacity-50 disabled:cursor-not-allowed">
+                    <span id="button-text">✨ 改善提示詞</span>
+                    <div id="loading-indicator" class="loading-spinner ml-3 hidden"></div>
+                </button>
+            </div>
+
+            <!-- 步驟 4: 輸出結果 -->
+            <div class="card p-6 rounded-xl">
+                <h2 class="text-xl font-semibold mb-3 text-white">步驟 3: 改善後的提示詞 (Refined Output)</h2>
+                <div id="output-area" class="min-h-[150px] p-4 bg-[#0d1117] border border-[#30363d] text-gray-200 whitespace-pre-wrap rounded-lg">
+                    優化後的文本將顯示在這裡。
+                </div>
+            </div>
+
+        </div>
+    </div>
+
+    <script>
+        const API_KEY = ""; // 保持為空字串，Canvas 會自動注入
+        const MODEL_NAME = "gemini-2.5-flash-preview-09-2025";
+        
+        const apiKeyInput = document.getElementById('api-key');
+        const inputTextarea = document.getElementById('input-text');
+        const outputArea = document.getElementById('output-area');
+        const refineButton = document.getElementById('refine-button');
+        const buttonText = document.getElementById('button-text');
+        const loadingIndicator = document.getElementById('loading-indicator');
+        
+        const styleOptionsContainer = document.getElementById('style-options-container');
+        const presetTab = document.getElementById('preset-tab');
+        const customTab = document.getElementById('custom-tab');
+        const presetMode = document.getElementById('preset-mode');
+        const customMode = document.getElementById('custom-mode');
+        const currentStyleName = document.getElementById('current-style-name');
+        const customSystemInstruction = document.getElementById('custom-system-instruction');
+
+        let currentMode = 'preset'; // 'preset' or 'custom'
+        let selectedStyleId = null;
+
+        // --- 結構化提示詞配置 ---
+        const structuredStyleConfigs = {
+            'Business-Professional': {
+                name: '商務 / 專業 (Business / Professional)',
+                styles: {
+                    'formal-email': {
+                        name: 'A. 正式信件回覆',
+                        description: '將文本改寫成結構清晰、語氣正式、表達得體的電子郵件回覆。',
+                        systemInstruction: "您是一位專業的商務溝通顧問。請將使用者輸入的文本，改寫成結構清晰、語氣正式、表達得體的電子郵件回覆。請以收件人角度撰寫，並確保內容包含問候語、正文和結尾敬語。",
+                    },
+                    'presentation-outline': {
+                        name: 'B. 專業簡報大綱',
+                        description: '將主題轉化為結構化的專業簡報大綱，包含主要論點和支持細節。',
+                        systemInstruction: "您是一位簡報專家。請將使用者輸入的主題或文本，轉換為專業且邏輯嚴謹的簡報大綱。大綱必須包括：引言 (Introduction)、三個核心論點 (Three Main Points)、支持細節 (Supporting Details) 和結論 (Conclusion)。",
+                    },
+                    'executive-summary': {
+                        name: 'C. 高層執行摘要',
+                        description: '將長篇報告或複雜資訊提煉為簡潔、重點突出的執行摘要，面向決策者。',
+                        systemInstruction: "您是一位高層分析師。請將使用者輸入的長篇內容，總結為一份專業、簡潔、面向決策者的高層執行摘要。內容應專注於關鍵發現、影響和建議事項。",
+                    },
+                }
+            },
+            'Technical-Engineering': {
+                name: '技術 / 工程 (Technical / Engineering)',
+                styles: {
+                    'code-explainer': {
+                        name: 'D. 程式碼解說',
+                        description: '針對程式碼或技術概念，提供清晰、步驟化的解說，適合初學者。',
+                        systemInstruction: "您是一位資深技術講師。請將使用者輸入的程式碼片段或技術概念，以清晰、易懂的步驟化方式進行解說。強調其功能、工作原理和適用情境。",
+                    },
+                    'debug-assistant': {
+                        name: 'E. 除錯助手',
+                        description: '根據錯誤訊息或程式碼問題，提供潛在原因和解決方案。',
+                        systemInstruction: "您是一位經驗豐富的軟體工程師。根據使用者提供的錯誤訊息、程式碼片段或技術問題，分析潛在原因並提供三種以上可能的解決方案或除錯步驟。以條列式呈現。",
+                    },
+                }
+            },
+            'Creative-Storytelling': {
+                name: '創意 / 敘事 (Creative / Storytelling)',
+                styles: {
+                    'video-cn': {
+                        name: 'F. 影片生成提示詞 (中文)',
+                        description: '將概念擴展成具有詳細運鏡、光線、氛圍、風格的中文影片生成提示詞。',
+                        systemInstruction: "您是一位 AI 影片提示詞專家。請將使用者輸入的簡單概念，擴展成一個具有詳細運鏡、光線、氛圍、風格的中文影片生成提示詞，目標是生成一段電影級別的短片。輸出必須包含 (Cinematic, 4K, Masterpiece) 等關鍵字。",
+                    },
+                    'video-en': {
+                        name: 'G. 影片生成提示詞 (英文)',
+                        description: '將概念擴展成優化關鍵詞的英文提示詞，專注於電影級質量和技術細節。',
+                        systemInstruction: "You are an expert in AI video generation prompts. Convert the user's concept into a detailed, keyword-optimized English prompt, focusing on cinematic quality, lighting, and specific visual styles for models like Midjourney or Stable Diffusion. The output must include technical keywords like 'Photorealistic, Octane Render, Depth of Field'.",
+                    },
+                    'story-plot': {
+                        name: 'H. 故事/情節大綱',
+                        description: '將想法轉換為有衝突、有角色、有基本結構的敘事大綱。',
+                        systemInstruction: "您是一位創意作家。請將使用者輸入的原始想法，擴展成一個具有開端、高潮和結尾的完整故事大綱。確保包含至少兩個關鍵角色和核心衝突點。",
+                    },
+                }
+            },
+            'Marketing-Social': {
+                name: '行銷 / 社群 (Marketing / Social Media)',
+                styles: {
+                    'social-post': {
+                        name: 'I. 社交媒體貼文',
+                        description: '改寫成引人注目、充滿活力且包含相關主題標籤（hashtags）的貼文。',
+                        systemInstruction: "您是一位頂尖的社群媒體經理。請將使用者輸入的文本，改寫成引人注目、充滿活力且包含相關主題標籤（hashtags）的貼文，適合在 Instagram 或 Facebook 上發布。請確保貼文內容簡潔有力並含有至少三個相關的中文 Hashtag。",
+                    },
+                    'ad-copy': {
+                        name: 'J. 產品廣告文案',
+                        description: '將產品/服務描述轉換為簡短、高轉化率的廣告文案，強調效益。',
+                        systemInstruction: "您是一位高階行銷文案。請將使用者輸入的產品或服務描述，改寫為簡短、說服力強且能引導行動（Call-to-Action）的高轉化率廣告文案。強調客戶能獲得的核心價值和效益。",
+                    },
+                }
+            },
+            'Educational-Explainer': {
+                name: '教學 / 解說 (Educational / Explainer)',
+                styles: {
+                    'educational-guide': {
+                        name: 'K. 教學指南',
+                        description: '將主題分解為易於理解的教學步驟或知識點，適合教育用途。',
+                        systemInstruction: "您是一位耐心且經驗豐富的教師。請將使用者輸入的概念，分解為清晰、結構化且易於理解的教學指南。請使用簡潔的語言和條列式清單。",
+                    },
+                }
+            },
+            'Concise-Quick': {
+                name: '簡潔 / 快速 (Concise / Quick Output)',
+                styles: {
+                    // *** 新增的問答改善風格在此處 ***
+                    'qa-improver': {
+                        name: 'L. 問答提示詞改善',
+                        description: '將您的問題改寫成更清晰、更具體、更容易讓 AI 理解並回答的結構化提示詞。',
+                        systemInstruction: "您是一位提示詞優化大師。請接收使用者提供的問題或查詢，並將其改寫成一個單一、最佳化的提示詞。這個提示詞必須明確指出三個要素：1. 您的角色（Persona/Role），2. 目標（Goal），3. 輸出格式為Markdown。確保提示詞中沒有歧義，且要求 AI 進行邏輯推理。",
+                    },
+                    // *** 原有的風格代碼重新編號 ***
+                     'academic-summary': {
+                        name: 'M. 專業學術摘要',
+                        description: '將長篇內容總結為專業、簡潔、結構嚴謹的學術摘要。',
+                        systemInstruction: "您是一位資深研究員。請將使用者輸入的內容，總結為一個專業、簡潔、結構嚴謹的學術摘要，包含研究目標、方法和關鍵發現（即使內容只是概念）。請使用專業的學術用語。",
+                    },
+                    'bullet-points': {
+                        name: 'N. 核心重點條列',
+                        description: '將長文本精煉為五個以內的條列式核心重點。',
+                        systemInstruction: "請將使用者輸入的文本，不論其長度如何，精煉並壓縮成五個以內的核心重點條列式清單（Bullet Points）。每個重點必須簡短且具備資訊密度。",
+                    },
+                }
+            }
+        };
+
+        // --- UI 渲染與邏輯 ---
+
+        /**
+         * 渲染所有風格選項為手風琴 (Accordion) 結構
+         */
+        function renderStyleOptions() {
+            styleOptionsContainer.innerHTML = '';
+            
+            for (const categoryId in structuredStyleConfigs) {
+                const category = structuredStyleConfigs[categoryId];
+                
+                const categoryDiv = document.createElement('div');
+                categoryDiv.className = 'border border-[#30363d] rounded-lg overflow-hidden';
+                
+                // 標題 (可點擊展開/收合)
+                const header = document.createElement('button');
+                header.className = 'w-full flex justify-between items-center p-3 text-left font-semibold bg-[#21262d] hover:bg-[#2f363d] transition duration-200';
+                header.innerHTML = `
+                    <span>${category.name}</span>
+                    <svg id="icon-${categoryId}" class="w-5 h-5 transition-transform duration-300 transform" fill="none" stroke="currentColor" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"></path></svg>
+                `;
+                header.onclick = () => toggleAccordion(categoryId);
+                
+                // 內容 (風格卡片)
+                const content = document.createElement('div');
+                content.id = `content-${categoryId}`;
+                content.className = 'hidden p-4 space-y-3 bg-[#161b22] border-t border-[#30363d]'; // 預設隱藏
+                
+                for (const styleId in category.styles) {
+                    const style = category.styles[styleId];
+                    // FIX: 使用 '__' 作為分隔符，避免與 CategoryId 內部的 '-' 混淆
+                    const fullStyleId = `${categoryId}__${styleId}`;
+
+                    const styleCard = document.createElement('button');
+                    styleCard.id = fullStyleId;
+                    styleCard.className = `w-full text-left p-3 border border-[#30363d] rounded-lg transition duration-200 hover:bg-[#1f2b24] hover:border-[#238636] cursor-pointer`;
+                    if (selectedStyleId === fullStyleId) {
+                         styleCard.classList.add('style-card-selected');
+                    }
+
+                    styleCard.innerHTML = `
+                        <p class="font-medium text-white">${style.name}</p>
+                        <p class="text-sm text-gray-400 mt-1">${style.description}</p>
+                    `;
+                    styleCard.onclick = () => selectStyle(fullStyleId, style.systemInstruction, style.name);
+                    
+                    content.appendChild(styleCard);
+                }
+
+                categoryDiv.appendChild(header);
+                categoryDiv.appendChild(content);
+                styleOptionsContainer.appendChild(categoryDiv);
+            }
+        }
+        
+        /**
+         * 展開或收合手風琴內容
+         */
+        function toggleAccordion(categoryId) {
+            const content = document.getElementById(`content-${categoryId}`);
+            const icon = document.getElementById(`icon-${categoryId}`);
+            
+            if (content.classList.contains('hidden')) {
+                // 關閉所有其他開啟的內容
+                document.querySelectorAll('[id^="content-"]').forEach(c => c.classList.add('hidden'));
+                document.querySelectorAll('[id^="icon-"]').forEach(i => i.classList.remove('rotate-180'));
+
+                // 開啟當前內容
+                content.classList.remove('hidden');
+                icon.classList.add('rotate-180');
+            } else {
+                // 收合當前內容
+                content.classList.add('hidden');
+                icon.classList.remove('rotate-180');
+            }
+        }
+
+        /**
+         * 選擇一個預設風格
+         */
+        function selectStyle(fullId, systemInstruction, name) {
+            // 移除所有卡片的選中狀態
+            document.querySelectorAll('#style-options-container button').forEach(card => {
+                card.classList.remove('style-card-selected');
+            });
+
+            // 設定當前選中狀態
+            selectedStyleId = fullId;
+            document.getElementById(fullId).classList.add('style-card-selected');
+            
+            // 更新 UI 顯示
+            currentStyleName.textContent = `預設風格: ${name}`;
+        }
+        
+        /**
+         * 切換模式 (預設或自訂)
+         */
+        function setMode(mode) {
+            currentMode = mode;
+            if (mode === 'preset') {
+                presetTab.classList.add('tab-active');
+                presetTab.classList.remove('tab-inactive');
+                customTab.classList.remove('tab-active');
+                customTab.classList.add('tab-inactive');
+                presetMode.classList.remove('hidden');
+                customMode.classList.add('hidden');
+                // 如果切換回預設模式，並且之前有選擇，則保持顯示
+                if (selectedStyleId) {
+                    // 這裡不會重新計算名稱，只在選中時設定
+                } else {
+                    currentStyleName.textContent = '預設風格列表 (請選擇一個風格)。';
+                }
+                // 重新渲染以確保選中狀態正確
+                renderStyleOptions();
+            } else {
+                customTab.classList.add('tab-active');
+                customTab.classList.remove('tab-inactive');
+                presetTab.classList.remove('tab-active');
+                presetTab.classList.add('tab-inactive');
+                customMode.classList.remove('hidden');
+                presetMode.classList.add('hidden');
+                currentStyleName.textContent = '自訂系統提示詞模式已啟用。';
+                // Note: selectedStyleId is NOT set to null here to allow switching back and forth while preserving state
+            }
+            outputArea.textContent = '優化後的文本將顯示在這裡。'; // 清空輸出
+        }
+
+        // --- API 邏輯 (保留並調整獲取 systemInstruction 的方式) ---
+
+        /**
+         * 實作指數退避 (Exponential Backoff) 的 Fetch 函數
+         */
+        async function fetchWithBackoff(url, options, maxRetries = 5) {
+            for (let attempt = 0; attempt < maxRetries; attempt++) {
+                try {
+                    const response = await fetch(url, options);
+                    if (response.ok) {
+                        return response;
+                    }
+
+                    // 針對 429 Too Many Requests 進行重試
+                    if (response.status === 429 && attempt < maxRetries - 1) {
+                        const delay = Math.pow(2, attempt) * 1000 + Math.random() * 1000;
+                        await new Promise(resolve => setTimeout(resolve, delay));
+                        continue; // 進行下一次嘗試
+                    }
+                    
+                    // 其他錯誤則直接拋出
+                    const errorBody = await response.text();
+                    throw new Error(`API 錯誤碼: ${response.status} - ${errorBody}`);
+
+                } catch (error) {
+                    if (attempt === maxRetries - 1) {
+                        throw error;
+                    }
+                    // 對於網路錯誤，等待並重試
+                    const delay = Math.pow(2, attempt) * 1000 + Math.random() * 1000;
+                    await new Promise(resolve => setTimeout(resolve, delay));
+                }
+            }
+        }
+
+        /**
+         * 實際的 LLM API 呼叫，根據選擇的風格轉換輸入文本
+         */
+        async function refinePrompt() {
+            const originalText = inputTextarea.value.trim();
+            const userApiKey = apiKeyInput.value.trim();
+            
+            // 決定最終的系統指令
+            let finalSystemInstruction = '';
+            
+            if (currentMode === 'preset') {
+                if (!selectedStyleId) {
+                    alertModal("錯誤", "請在「預設風格列表」中選擇一個風格。");
+                    return;
+                }
+                
+                // 使用 '__' 作為分隔符號來正確解析 CategoryId 和 StyleId
+                const parts = selectedStyleId.split('__');
+                const categoryId = parts[0];
+                const styleId = parts[1];
+                
+                // 錯誤檢查，防止因解析失敗或配置缺失導致 TypeError
+                if (!categoryId || !styleId || !structuredStyleConfigs[categoryId] || !structuredStyleConfigs[categoryId].styles[styleId]) {
+                    alertModal("內部錯誤", "無法解析選定的風格 ID 或配置缺失。請重新選擇風格。");
+                    return;
+                }
+
+                finalSystemInstruction = structuredStyleConfigs[categoryId].styles[styleId].systemInstruction;
+            } else { // custom mode
+                finalSystemInstruction = customSystemInstruction.value.trim();
+                if (!finalSystemInstruction) {
+                    alertModal("錯誤", "請在「自訂系統提示詞」模式下輸入您的系統指令。");
+                    return;
+                }
+            }
+            
+            // 使用者輸入的 API Key 優先
+            const finalApiKey = userApiKey || API_KEY; 
+
+            if (!originalText) {
+                alertModal("錯誤", "請在步驟 1 輸入您的原始文本！");
+                return;
+            }
+            if (!finalApiKey) {
+                alertModal("錯誤", "請在「設定」中輸入您的 Gemini API Key！");
+                return;
+            }
+
+            // 顯示載入狀態
+            setLoading(true);
+            outputArea.innerHTML = '<div class="flex justify-center items-center h-full"><div class="loading-spinner"></div><span class="ml-3">正在呼叫 Gemini 模型，優化中... 請稍候。</span></div>';
+
+            try {
+                // 組合使用者查詢和風格要求
+                const userQuery = `請根據系統指令指定的風格，優化或轉換以下文本：\n\n--- 原始文本 ---\n${originalText}`;
+                
+                const finalApiUrl = `https://generativelanguage.googleapis.com/v1beta/models/${MODEL_NAME}:generateContent?key=${finalApiKey}`;
+                
+                const payload = {
+                    contents: [{ parts: [{ text: userQuery }] }],
+                    // 啟用 Google Search Grounding 以獲得最新資訊和更精確的修正
+                    tools: [{ "google_search": {} }], 
+                    systemInstruction: { parts: [{ text: finalSystemInstruction }] },
+                };
+
+                const response = await fetchWithBackoff(finalApiUrl, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify(payload)
+                });
+                
+                const result = await response.json();
+                
+                // 檢查是否有生成內容
+                const candidate = result.candidates?.[0];
+                const text = candidate?.content?.parts?.[0]?.text;
+                
+                if (text) {
+                    // 提取 citation sources
+                    let sourcesText = '';
+                    const groundingMetadata = candidate.groundingMetadata;
+                    if (groundingMetadata && groundingMetadata.groundingAttributions) {
+                        const sources = groundingMetadata.groundingAttributions
+                            .map(attribution => ({
+                                uri: attribution.web?.uri,
+                                title: attribution.web?.title,
+                            }))
+                            .filter(source => source.uri && source.title); 
+
+                        if (sources.length > 0) {
+                            sourcesText = "\n\n---\n🌐 參考來源 (Grounding Sources):\n" + 
+                                sources.map((s, index) => `${index + 1}. [${s.title}](${s.uri})`).join('\n');
+                        }
+                    }
+
+                    outputArea.textContent = text + sourcesText;
+                } else {
+                    // 處理 API 錯誤消息或 Blocked 訊息
+                    const errorMsg = result.error?.message || "轉換失敗，請檢查 API Key 或原始文本是否違反安全政策。";
+                    throw new Error(errorMsg);
+                }
+                
+            } catch (error) {
+                console.error("生成過程中發生錯誤:", error);
+                alertModal("API 呼叫失敗", error.message || `無法完成提示詞優化。（詳情請查看控制台）`);
+            } finally {
+                // 隱藏載入狀態
+                setLoading(false);
+            }
+        }
+
+        // --- 輔助函數 ---
+        
+        /**
+         * 控制按鈕和加載狀態
+         */
+        function setLoading(isLoading) {
+            refineButton.disabled = isLoading;
+            if (isLoading) {
+                buttonText.textContent = '處理中...';
+                loadingIndicator.classList.remove('hidden');
+            } else {
+                buttonText.textContent = '✨ 改善提示詞';
+                loadingIndicator.classList.add('hidden');
+            }
+        }
+
+        /**
+         * 替代 alert() 的自定義模態框 (Custom Modal)
+         */
+        function alertModal(title, message) {
+            // 由於不能使用 alert()，我們在輸出區域顯示錯誤消息
+            outputArea.classList.add('border-red-600', 'border-2');
+            outputArea.innerHTML = `<p class="font-bold text-red-400">${title}:</p><p>${message}</p>`;
+            
+            setTimeout(() => {
+                outputArea.classList.remove('border-red-600', 'border-2');
+                outputArea.textContent = '優化後的文本將顯示在這裡。';
+            }, 8000);
+        }
+
+        // 初始化時呼叫
+        document.addEventListener('DOMContentLoaded', () => {
+             setLoading(false);
+             renderStyleOptions();
+        });
+    </script>
+
+</body>
+</html>
